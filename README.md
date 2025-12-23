@@ -1,4 +1,4 @@
-# SolutionHub - AI-Powered Solution Workbook Generator
+# PdfExcelPhotoAiHub_FastAPI - AI-Powered Solution Workbook Generator
 
 <div align="center">
 
@@ -58,7 +58,7 @@ SolutionHub is a powerful backend API designed to automate the creation of solut
 1. **Clone the repository**
    ```bash
    git clone https://github.com/Ambassador-of-programming/PdfExcelPhotoAiHub_FastAPI.git
-   cd solutionhub
+   cd PdfExcelPhotoAiHub_FastAPI
    ```
 
 2. **Install dependencies**
