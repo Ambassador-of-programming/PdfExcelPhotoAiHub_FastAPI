@@ -1,0 +1,77 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: andreevich_postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-1}
+      POSTGRES_DB: ${POSTGRES_DB:-andreevich_db}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - andreevich_network
+    restart: unless-stopped
+
+  # FastAPI Application
+  fastapi:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: andreevich_fastapi
+    # entrypoint.sh запустит миграции и сервер автоматически
+    ports:
+      - "${FASTAPI_PORT:-8000}:8000"
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-1}@postgres:5432/${POSTGRES_DB:-andreevich_db}
+      PYTHONUNBUFFERED: 1
+    volumes:
+      - .:/app
+      - book_volume:/app/book
+      - results_volume:/app/results_pdf
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - andreevich_network
+    restart: unless-stopped
+
+  # Redis (кэш для оптимизации)
+  redis:
+    image: redis:7-alpine
+    container_name: andreevich_redis
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - andreevich_network
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+  book_volume:
+    driver: local
+  results_volume:
+    driver: local
+
+networks:
+  andreevich_network:
+    driver: bridge
